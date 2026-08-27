@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>분석 데이터 선택 및 다듬기 — 맥락 컬럼 매핑</title>
+<link rel="stylesheet" href="./affinity-bubble-design-system.css" />
+<style>
+  /* 디자인 시스템 CSS에는 Bold(700) face가 없어 합성 볼드가 적용되므로 별도 로드 */
+  @font-face {
+    font-family: "Pretendard";
+    src: url("https://cdn.jsdelivr.net/gh/Project-Noonnu/noonfonts_2107@1.1/Pretendard-Bold.woff") format("woff");
+    font-weight: 700; font-display: swap;
+  }
+</style>
+<style>
+  /* =========================================================
+     프로토타입 전용 스타일
+     색상은 Figma 원본(node 12:92 / 12:207)에서 추출한 값을 기준으로 함
+     ========================================================= */
+  :root {
+    --pill-h: 36px;
+    --pill-w: 186px;
+
+    --c-text-bg:   #eafffd;   /* 분석할 텍스트 컬럼 */
+    --c-text-line: #00c9b8;
+    --c-text-cell: #f3fffd;
+
+    --c-none-bg:   #fefefe;   /* 미선택 / 없음 */
+    --c-none-line: #9e9fa1;
+
+    --c-date-bg:   #f6f1fc;   /* 날짜 컬럼 */
+    --c-date-line: #a66cf6;
+    --c-date-cell: #faf7fe;
+
+    --c-ctx-bg:    #fff5ee;   /* 맥락 컬럼 */
+    --c-ctx-line:  #f48f4b;
+    --c-ctx-cell:  #fff9f4;
+
+    --c-row-line:  #eef1f4;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #f1f4f8;
+    font-family: var(--Font-Family-Base);
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; }
+
+  /* ---------- 상단 네비게이션 ---------- */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 55px; padding: 0 24px;
+    background: #dee7ee;
+  }
+  .topbar .brand { display: flex; align-items: center; gap: 9px; }
+  .topbar .brand span {
+    font-size: 18px; font-weight: 600; letter-spacing: -0.54px; color: #121313;
+  }
+  .topbar .plan { display: flex; align-items: center; gap: 9px; }
+  .topbar .plan .dot {
+    width: 27.5px; height: 27.5px; border-radius: 200px; background: #fff;
+  }
+  .topbar .plan span { font-size: 12px; font-weight: 700; color: #838484; }
+
+  /* ---------- 모달 ---------- */
+  .overlay {
+    position: relative;
+    min-height: calc(100vh - 55px);
+    background: rgba(0, 0, 0, 0.4);
+    padding: 32px 0 64px;
+  }
+  .modal {
+    position: relative;
+    width: 960px; margin: 0 auto;
+    background: #fff; border-radius: 20px;
+    padding: 28px 41px 30px;
+  }
+  .modal.locked .modal-body { pointer-events: none; user-select: none; opacity: 0.45; filter: grayscale(0.25); }
+
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 26px;
+  }
+  .modal-head h1 { margin: 0; font-size: 20px; font-weight: 700; color: #111; }
+  .modal-head .right { display: flex; align-items: center; gap: 12px; }
+
+  .btn-transpose {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 40px; padding: 0 20px;
+    background: #fefefe; border: 0.881px solid #d8dee5; border-radius: 100px;
+    color: #87848b; font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  .btn-transpose:hover { background: #f7f9fb; }
+
+  /* ---------- 컬럼 매핑 셀렉터 ---------- */
+  .mapping { display: flex; flex-direction: column; gap: 10px; margin-bottom: 26px; }
+  .map-row { display: flex; align-items: flex-start; gap: 12px; min-height: var(--pill-h); }
+  .map-label {
+    width: 118px; padding-top: 11px; flex: none;
+    display: flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 500; color: #9e9fa1; white-space: nowrap;
+  }
+  .map-label .req { color: #ea4335; font-size: 12px; line-height: 1; }
+  .map-field { position: relative; }
+  .map-hint {
+    margin: 5px 2px 0;
+    font-size: 11px; line-height: 1.45; color: #b9babc;
+    max-width: 320px;
+  }
+
+  /* pill */
+  .pill {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: var(--pill-w); height: var(--pill-h);
+    padding: 0 14px;
+    border-radius: 100px; border: 0.881px solid var(--c-none-line);
+    background: var(--c-none-bg); color: var(--c-none-line);
+    font-size: 12px; font-weight: 700; cursor: pointer;
+    transition: background-color .15s, border-color .15s, color .15s;
+  }
+  .pill .cap { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pill .chev { flex: none; opacity: .9; transition: transform .15s; }
+  .pill.open .chev { transform: rotate(180deg); }
+  .pill:focus-visible { outline: 2px solid #8fd9ff; outline-offset: 2px; }
+
+  .pill.tone-text { background: var(--c-text-bg); border-color: var(--c-text-line); color: var(--c-text-line); }
+  .pill.tone-date { background: var(--c-date-bg); border-color: var(--c-date-line); color: var(--c-date-line); }
+  .pill.tone-ctx  { background: var(--c-ctx-bg);  border-color: var(--c-ctx-line);  color: var(--c-ctx-line);  }
+  .pill.tone-none { background: var(--c-none-bg); border-color: var(--c-none-line); color: var(--c-none-line); }
+  .pill.tone-empty {
+    background: #fff; border-color: #d5d6d8; color: #b0b1b3; font-weight: 500;
+    border-style: dashed;
+  }
+
+  /* dropdown */
+  .menu {
+    position: absolute; top: calc(var(--pill-h) + 6px); left: 0; z-index: 40;
+    min-width: var(--pill-w); width: max-content; max-width: 300px;
+    background: #fff; border: 1px solid #e4e9ee; border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.10);
+    padding: 6px; display: none;
+  }
+  .menu.open { display: block; }
+  .menu-title {
+    padding: 6px 10px 8px; font-size: 11px; color: #b0b1b3; font-weight: 500;
+  }
+  .menu-item {
+    display: flex; align-items: center; gap: 9px;
+    width: 100%; padding: 9px 10px; border: 0; background: transparent;
+    border-radius: 8px; cursor: pointer; text-align: left;
+    font-size: 13px; font-weight: 500; color: #5f5f5f;
+  }
+  .menu-item:hover { background: #f4f7f9; }
+  .menu-item[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+  .menu-item[aria-disabled="true"]:hover { background: transparent; }
+  .menu-item .tick { margin-left: auto; color: var(--c-text-line); display: none; }
+  .menu-item.selected { color: #111; }
+  .menu-item.selected .tick { display: inline-flex; }
+  .menu-item .note { margin-left: auto; font-size: 11px; color: #c0c1c3; }
+
+  .cbox {
+    flex: none; width: 16px; height: 16px; border-radius: 4px;
+    border: 1.5px solid #cfd7de; background: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .cbox svg { display: none; }
+  .menu-item.checked .cbox { background: var(--c-ctx-line); border-color: var(--c-ctx-line); }
+  .menu-item.checked .cbox svg { display: block; }
+  .menu-item.checked { color: #111; }
+
+  .menu-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 8px 6px 4px; margin-top: 4px; border-top: 1px solid #f0f3f6;
+  }
+  .menu-foot .cnt { font-size: 11px; color: #9e9fa1; padding-left: 4px; }
+  .menu-apply {
+    height: 28px; padding: 0 14px; border-radius: 100px;
+    background: var(--c-ctx-line); color: #fff; border: 0;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .menu-apply:hover { filter: brightness(.96); }
+
+  /* ---------- 테이블 ---------- */
+  .table-wrap {
+    border: 1px solid #e4e9ee; border-radius: 6px; overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .table-scroll { max-height: 480px; overflow: auto; }
+  table.grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  table.grid th, table.grid td {
+    text-align: left; font-size: 12px; padding: 0 14px;
+    border-bottom: 1px solid var(--c-row-line);
+    border-right: 1px solid var(--c-row-line);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  table.grid th:last-child, table.grid td:last-child { border-right: 0; }
+  table.grid thead th {
+    position: sticky; top: 0; z-index: 5;
+    height: 44px; font-weight: 700; color: #929293; background: #fbfcfd;
+  }
+  table.grid thead th.sel, table.grid tbody td.sel { background: #e9eff3; text-align: center; padding: 0; }
+  table.grid tbody td.sel { background: #fdfdfe; }
+  table.grid tbody td { height: 39px; color: #7e8688; font-weight: 400; }
+  table.grid tbody td.id { color: #9e9fa1; font-weight: 600; }
+  table.grid tbody tr:last-child td { border-bottom: 0; }
+
+  th .hd { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* 컬럼 하이라이트 */
+  th.hl-text { background: var(--c-text-bg) !important; color: #2e9aa0; }
+  td.hl-text { background: var(--c-text-cell); }
+  th.hl-date { background: var(--c-date-bg) !important; color: #a373f2; }
+  td.hl-date { background: var(--c-date-cell); }
+  th.hl-ctx  { background: var(--c-ctx-bg)  !important; color: var(--c-ctx-line); }
+  td.hl-ctx  { background: var(--c-ctx-cell); }
+
+  /* 행 체크박스 */
+  .rowbox {
+    width: 15px; height: 15px; border-radius: 3px; border: 1.5px solid #cfd7de;
+    background: #fff; cursor: pointer; display: inline-flex;
+    align-items: center; justify-content: center; padding: 0;
+    vertical-align: middle;
+  }
+  .rowbox svg { display: none; }
+  .rowbox.on { background: #44d1ca; border-color: #44d1ca; }
+  .rowbox.on svg { display: block; }
+  .rowbox.mixed { background: #44d1ca; border-color: #44d1ca; }
+  .rowbox.mixed::after { content: ""; width: 8px; height: 2px; background: #fff; border-radius: 1px; }
+
+  /* ---------- 하단 ---------- */
+  .table-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 26px;
+  }
+  .counts { font-size: 12px; color: #9e9fa1; font-weight: 500; }
+  .counts b { color: #44d1ca; font-weight: 700; }
+  .counts .gap { display: inline-block; width: 14px; }
+
+  .btn-clean {
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 35px; padding: 0 16px; border-radius: 100px;
+    background: #fefefe; border: 0.881px solid var(--c-none-line);
+    color: #9e9fa1; font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  .btn-clean.on {
+    background: var(--c-text-bg); border-color: var(--c-text-line); color: var(--c-text-line);
+    font-weight: 700;
+  }
+
+  .actions { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .btn-cancel {
+    width: 94px; height: 46px; border-radius: 20.4px;
+    background: #fff; border: 0.817px solid #9e9fa1;
+    color: #9e9fa1; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .btn-cancel:hover { background: #fafbfc; }
+  .btn-done {
+    width: 92px; height: 46px; border-radius: 18.8px;
+    background: #00c9b8; border: 0; color: #fff;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .btn-done:hover { background: #00bcac; }
+
+  /* ---------- 종료 상태 ---------- */
+  .done-veil {
+    position: absolute; inset: 0; z-index: 60;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(255,255,255,.72); border-radius: 20px;
+    backdrop-filter: blur(2px);
+  }
+  .done-veil.show { display: flex; }
+  .done-card { text-align: center; }
+  .done-card .mark {
+    width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 50%;
+    background: #00c9b8; display: flex; align-items: center; justify-content: center;
+  }
+  .done-card p { margin: 0; font-size: 18px; font-weight: 700; color: #111; }
+  .done-card small { display: block; margin-top: 8px; font-size: 12px; color: #9e9fa1; font-weight: 500; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <svg width="25" height="23" viewBox="0 0 25 23" fill="none" aria-hidden="true">
+      <rect x="1" y="1.5" width="23" height="20" rx="4" stroke="#00c9b8" stroke-width="2"/>
+      <path d="M5 16.5 L10 10 L14 13.5 L20 6" stroke="#00c9b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span>Affinity Bubble</span>
+  </div>
+  <div class="plan"><i class="dot"></i><span>STANDARD</span></div>
+</header>
+
+<div class="overlay">
+  <section class="modal" id="modal">
+    <div class="modal-body">
+      <div class="modal-head">
+        <h1>분석 데이터 선택 및 다듬기</h1>
+        <div class="right">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <circle cx="7" cy="7" r="6.2" fill="#c9ccd0"/>
+            <path d="M7 6v4M7 3.9v.9" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <button class="btn-transpose" id="btnTranspose" type="button">
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+              <path d="M2 4.5h7l-2-2M12 9.5H5l2 2" stroke="#87848b" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            테이블 행열 바꾸기
+          </button>
+        </div>
+      </div>
+
+      <!-- 컬럼 매핑 -->
+      <div class="mapping">
+        <!-- 분석할 텍스트 컬럼 -->
+        <div class="map-row">
+          <div class="map-label">분석할 텍스트 컬럼<span class="req">*</span></div>
+          <div class="map-field">
+            <button class="pill tone-text" id="pillText" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span class="cap" id="capText">인터뷰</span>
+              <svg class="chev" width="8" height="6" viewBox="0 0 8 6" fill="none" aria-hidden="true"><path d="M1 1.5 4 4.5 7 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="menu" id="menuText" role="listbox"></div>
+          </div>
+        </div>
+
+        <!-- 가중치 컬럼 -->
+        <div class="map-row">
+          <div class="map-label">
+            가중치 컬럼
+            <svg width="11" height="11" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="6.2" fill="#c9ccd0"/><path d="M7 6v4M7 3.9v.9" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="map-field">
+            <button class="pill tone-none" id="pillWeight" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span class="cap" id="capWeight">없음</span>
+              <svg class="chev" width="8" height="6" viewBox="0 0 8 6" fill="none" aria-hidden="true"><path d="M1 1.5 4 4.5 7 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="menu" id="menuWeight" role="listbox"></div>
+          </div>
+        </div>
+
+        <!-- 날짜 컬럼 (on/off 토글) -->
+        <div class="map-row">
+          <div class="map-label">날짜 컬럼</div>
+          <div class="map-field">
+            <button class="pill tone-date" id="pillDate" type="button" role="switch" aria-checked="true">
+              <span class="cap" id="capDate">날짜</span>
+              <svg class="chev" width="8" height="6" viewBox="0 0 8 6" fill="none" aria-hidden="true"><path d="M1 1.5 4 4.5 7 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 맥락 컬럼 (멀티셀렉트) -->
+        <div class="map-row">
+          <div class="map-label">
+            맥락 컬럼
+            <svg width="11" height="11" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="6.2" fill="#c9ccd0"/><path d="M7 6v4M7 3.9v.9" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="map-field">
+            <button class="pill tone-empty" id="pillCtx" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span class="cap" id="capCtx">선택하기</span>
+              <svg class="chev" width="8" height="6" viewBox="0 0 8 6" fill="none" aria-hidden="true"><path d="M1 1.5 4 4.5 7 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <p class="map-hint">선택한 컬럼들을 바탕으로 그래프 뷰에서 상세 필터링이 가능해요.</p>
+            <div class="menu" id="menuCtx" role="listbox" aria-multiselectable="true"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 데이터 테이블 -->
+      <div class="table-wrap">
+        <div class="table-scroll">
+          <table class="grid">
+            <colgroup>
+              <col style="width:56px" />
+              <col style="width:118px" />
+              <col style="width:auto" />
+              <col style="width:120px" />
+              <col style="width:118px" />
+            </colgroup>
+            <thead><tr id="headRow"></tr></thead>
+            <tbody id="bodyRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="table-foot">
+        <div class="counts">
+          전체 401건<span class="gap"></span>선택 <b id="selCount">401</b> 건
+        </div>
+        <button class="btn-clean" id="btnClean" type="button" aria-pressed="false">
+          <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <circle cx="7" cy="7" r="6.2" stroke="currentColor" stroke-width="1.3"/>
+            <path d="M7 3.8v3.6M7 9.6v.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          욕설·혐오 제거
+        </button>
+      </div>
+
+      <div class="actions">
+        <button class="btn-cancel" id="btnCancel" type="button">취소</button>
+        <button class="btn-done" id="btnDone" type="button">완료</button>
+      </div>
+    </div>
+
+    <div class="done-veil" id="doneVeil" role="alertdialog" aria-live="assertive">
+      <div class="done-card">
+        <div class="mark">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <p>태스크가 종료되었습니다.</p>
+        <small>참여해 주셔서 감사합니다.</small>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------------------------------------------------------
+     데이터 (지시서 4장 목업 그대로)
+     --------------------------------------------------------- */
+  var ROWS = [
+    { id: "U1",  text: "포켓몬 고처럼 피크민 무게... 1. 애들 무게가 다 다른데 포켓몬 고 처럼 무게와 모...", rating: 4, date: "2025-07-31" },
+    { id: "U2",  text: "걸실시간으로 해줘요 20분 걸었는데 300보 오른게 ...", rating: 2, date: "2025-07-31" },
+    { id: "U3",  text: "이하고 있습니다! 근데이번 CU업데이트 라이프로그 오류가 발생하고 있...", rating: 5, date: "2025-07-31" },
+    { id: "U4",  text: "안떠요 오늘 부터 3일전까지 라이프로그 저장한 사진이 없는걸로 나오는...", rating: 5, date: "2025-07-31" },
+    { id: "U5",  text: "안돼요 하 재밌는데 오류가 너무 많이 발생해요 mii 편집은 거의 3주?째 안되고 ...", rating: 3, date: "2025-07-30" },
+    { id: "U6",  text: "트 후 자꾸 꺼집니다 그전에는 안그랬는데 조감뷰 업데이트 후부터 하다가 갑...", rating: 1, date: "2025-07-30" },
+    { id: "U7",  text: "피크민을 하게된지도 어느덧 10개월이 되어가네요 항상 재밌게 플레이 하고 ...", rating: 5, date: "2025-07-27" },
+    { id: "U8",  text: "안뇽하세요..! 고 있는데 아이폰 사용하고 있는데 알림이 안와요...", rating: 4, date: "2025-07-27" },
+    { id: "U9",  text: "갑자기 위치가 바뀌었어요 서울특별시청 주위에 사는거 아닌데 왜이런...", rating: 2, date: "2025-07-26" },
+    { id: "U10", text: "업데이트 후 앱이 느려요 너무 느려졌습니다", rating: 4, date: "2025-07-24" },
+    { id: "U11", text: "기터 기본대열 세팅을 해도 꽃봉오리 대열을 불으고 나서 다시 기본...", rating: 1, date: "2025-07-23" }
+  ];
+
+  /* 컬럼 정의. ctxName = 맥락 컬럼으로 선택됐을 때 표시되는 이름 */
+  var COLUMNS = [
+    { key: "id",     name: "사용자", ctxName: "발화 번호", type: "id" },
+    { key: "text",   name: "인터뷰", ctxName: "인터뷰",    type: "text" },
+    { key: "rating", name: "별점",   ctxName: "별점",      type: "number" },
+    { key: "date",   name: "날짜",   ctxName: "날짜",      type: "date" }
+  ];
+  function col(key) { return COLUMNS.filter(function (c) { return c.key === key; })[0]; }
+
+  var TOTAL = 401;   /* 전체 건수는 하드코딩(가짜 총합) */
+
+  /* ---------------------------------------------------------
+     상태 (지시서 3.4 초기값)
+     --------------------------------------------------------- */
+  var state = {
+    textCol:   "text",    /* 분석할 텍스트 컬럼: 자동 선택 */
+    weightCol: null,      /* 가중치 컬럼: 없음 */
+    dateOn:    true,      /* 날짜 컬럼: on */
+    dateCol:   "date",
+    ctxCols:   [],        /* 맥락 컬럼: 선택 없음 → "선택하기" */
+    checked:   ROWS.map(function () { return true; }),
+    clean:     false,
+    locked:    false
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var ICON_TICK = '<svg width="11" height="8" viewBox="0 0 12 9" fill="none"><path d="M1 4.6 4.4 8 11 1.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ICON_CHECK_SM = '<svg width="9" height="7" viewBox="0 0 12 9" fill="none"><path d="M1 4.6 4.4 8 11 1.2" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  /* ---------------------------------------------------------
+     드롭다운 열기/닫기
+     --------------------------------------------------------- */
+  var openMenu = null;
+  function closeMenus() {
+    ["menuText", "menuWeight", "menuCtx"].forEach(function (id) { $(id).classList.remove("open"); });
+    ["pillText", "pillWeight", "pillCtx"].forEach(function (id) {
+      $(id).classList.remove("open");
+      $(id).setAttribute("aria-expanded", "false");
+    });
+    openMenu = null;
+  }
+  function toggleMenu(pillId, menuId) {
+    if (state.locked) return;
+    var isOpen = openMenu === menuId;
+    closeMenus();
+    if (!isOpen) {
+      $(menuId).classList.add("open");
+      $(pillId).classList.add("open");
+      $(pillId).setAttribute("aria-expanded", "true");
+      openMenu = menuId;
+    }
+  }
+  document.addEventListener("mousedown", function (e) {
+    if (!openMenu) return;
+    if (e.target.closest(".map-field")) return;
+    closeMenus();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenus(); });
+
+  /* ---------------------------------------------------------
+     ① 분석할 텍스트 컬럼 — 단일 선택 (필수, "없음" 없음)
+     --------------------------------------------------------- */
+  function renderTextMenu() {
+    var opts = COLUMNS.filter(function (c) { return c.type === "text"; });
+    $("menuText").innerHTML =
+      '<div class="menu-title">텍스트형 컬럼</div>' +
+      opts.map(function (c) {
+        return '<button class="menu-item' + (state.textCol === c.key ? " selected" : "") +
+               '" data-key="' + c.key + '" type="button">' + esc(c.name) +
+               '<span class="tick">' + ICON_TICK + '</span></button>';
+      }).join("");
+  }
+  $("menuText").addEventListener("click", function (e) {
+    var item = e.target.closest(".menu-item");
+    if (!item) return;
+    state.textCol = item.dataset.key;
+    /* 텍스트 컬럼으로 잡힌 컬럼은 맥락 컬럼에서 해제 */
+    state.ctxCols = state.ctxCols.filter(function (k) { return k !== state.textCol; });
+    closeMenus();
+    render();
+  });
+
+  /* ---------------------------------------------------------
+     ② 가중치 컬럼 — 숫자형 + "없음"
+     --------------------------------------------------------- */
+  function renderWeightMenu() {
+    var opts = COLUMNS.filter(function (c) { return c.type === "number"; });
+    $("menuWeight").innerHTML =
+      '<button class="menu-item' + (state.weightCol === null ? " selected" : "") +
+      '" data-key="" type="button">없음<span class="tick">' + ICON_TICK + '</span></button>' +
+      opts.map(function (c) {
+        return '<button class="menu-item' + (state.weightCol === c.key ? " selected" : "") +
+               '" data-key="' + c.key + '" type="button">' + esc(c.name) +
+               '<span class="tick">' + ICON_TICK + '</span></button>';
+      }).join("");
+  }
+  $("menuWeight").addEventListener("click", function (e) {
+    var item = e.target.closest(".menu-item");
+    if (!item) return;
+    state.weightCol = item.dataset.key || null;
+    closeMenus();
+    render();
+  });
+
+  /* ---------------------------------------------------------
+     ③ 날짜 컬럼 — 드롭다운처럼 보이는 on/off 토글
+     --------------------------------------------------------- */
+  $("pillDate").addEventListener("click", function () {
+    if (state.locked) return;
+    closeMenus();
+    state.dateOn = !state.dateOn;
+    if (state.dateOn) {
+      /* 날짜 컬럼이 다시 켜지면 맥락 컬럼에서는 빠진다 */
+      state.ctxCols = state.ctxCols.filter(function (k) { return k !== state.dateCol; });
+    }
+    render();
+  });
+
+  /* ---------------------------------------------------------
+     ④ 맥락 컬럼 — 체크박스 멀티셀렉트
+     --------------------------------------------------------- */
+  function ctxCandidates() {
+    return COLUMNS.filter(function (c) {
+      if (c.key === state.textCol) return false;                 /* 분석 텍스트 컬럼은 제외 */
+      if (state.weightCol && c.key === state.weightCol) return false; /* 가중치로 쓰는 컬럼 제외 */
+      if (state.dateOn && c.key === state.dateCol) return false;      /* 날짜 컬럼 on이면 제외 */
+      return true;
+    });
+  }
+  function renderCtxMenu() {
+    var cands = ctxCandidates();
+    var body = cands.length
+      ? cands.map(function (c) {
+          var on = state.ctxCols.indexOf(c.key) >= 0;
+          return '<button class="menu-item' + (on ? " checked" : "") + '" data-key="' + c.key +
+                 '" type="button" role="option" aria-selected="' + on + '">' +
+                 '<span class="cbox">' + ICON_CHECK_SM + '</span>' + esc(c.ctxName) +
+                 (c.ctxName !== c.name ? '<span class="note">' + esc(c.name) + '</span>' : "") +
+                 '</button>';
+        }).join("")
+      : '<div class="menu-title" style="padding:12px 10px">선택할 수 있는 컬럼이 없어요.</div>';
+
+    $("menuCtx").innerHTML =
+      '<div class="menu-title">여러 개를 함께 선택할 수 있어요</div>' + body +
+      '<div class="menu-foot"><span class="cnt">' + state.ctxCols.length + '개 선택됨</span>' +
+      '<button class="menu-apply" data-apply="1" type="button">적용</button></div>';
+  }
+  $("menuCtx").addEventListener("click", function (e) {
+    if (e.target.closest("[data-apply]")) { closeMenus(); return; }
+    var item = e.target.closest(".menu-item");
+    if (!item) return;
+    var key = item.dataset.key;
+    var i = state.ctxCols.indexOf(key);
+    if (i >= 0) { state.ctxCols.splice(i, 1); } else { state.ctxCols.push(key); }
+    render();                 /* 드롭다운은 열린 채로 유지 */
+    $("menuCtx").classList.add("open");
+    $("pillCtx").classList.add("open");
+    openMenu = "menuCtx";
+  });
+
+  function ctxLabel() {
+    if (state.ctxCols.length === 0) return "선택하기";
+    var first = col(state.ctxCols[0]).ctxName;
+    if (state.ctxCols.length === 1) return first;
+    return first + " 외 " + (state.ctxCols.length - 1) + "개";
+  }
+
+  /* pill 클릭 바인딩 */
+  $("pillText").addEventListener("click", function () { toggleMenu("pillText", "menuText"); });
+  $("pillWeight").addEventListener("click", function () { toggleMenu("pillWeight", "menuWeight"); });
+  $("pillCtx").addEventListener("click", function () { toggleMenu("pillCtx", "menuCtx"); });
+
+  /* ---------------------------------------------------------
+     테이블 렌더
+     --------------------------------------------------------- */
+  function toneOf(key) {
+    if (key === state.textCol) return "text";
+    if (state.dateOn && key === state.dateCol) return "date";
+    if (state.ctxCols.indexOf(key) >= 0) return "ctx";
+    return null;
+  }
+  function headName(c) {
+    return state.ctxCols.indexOf(c.key) >= 0 ? c.ctxName : c.name;
+  }
+
+  function renderTable() {
+    var allOn = state.checked.every(Boolean);
+    var noneOn = state.checked.every(function (v) { return !v; });
+
+    $("headRow").innerHTML =
+      '<th class="sel"><button class="rowbox ' + (allOn ? "on" : (noneOn ? "" : "mixed")) +
+      '" data-all="1" type="button" aria-label="전체 선택">' + ICON_CHECK_SM + '</button></th>' +
+      COLUMNS.map(function (c) {
+        var tone = toneOf(c.key);
+        return '<th class="' + (tone ? "hl-" + tone : "") + '"><span class="hd">' +
+               (tone ? ICON_TICK : "") + esc(headName(c)) + '</span></th>';
+      }).join("");
+
+    $("bodyRows").innerHTML = ROWS.map(function (r, i) {
+      var cells = COLUMNS.map(function (c) {
+        var tone = toneOf(c.key);
+        var cls = (c.key === "id" ? "id " : "") + (tone ? "hl-" + tone : "");
+        return '<td class="' + cls.trim() + '" title="' + esc(r[c.key]) + '">' + esc(r[c.key]) + "</td>";
+      }).join("");
+      return '<tr><td class="sel"><button class="rowbox ' + (state.checked[i] ? "on" : "") +
+             '" data-row="' + i + '" type="button" aria-label="행 선택">' + ICON_CHECK_SM +
+             "</button></td>" + cells + "</tr>";
+    }).join("");
+
+    /* 선택 건수: 전체 401건 기준으로 해제한 행 수만큼 차감 */
+    var off = state.checked.filter(function (v) { return !v; }).length;
+    $("selCount").textContent = TOTAL - off;
+  }
+
+  document.querySelector("table.grid").addEventListener("click", function (e) {
+    if (state.locked) return;
+    var box = e.target.closest(".rowbox");
+    if (!box) return;
+    if (box.dataset.all) {
+      var allOn = state.checked.every(Boolean);
+      state.checked = state.checked.map(function () { return !allOn; });
+    } else {
+      var i = Number(box.dataset.row);
+      state.checked[i] = !state.checked[i];
+    }
+    renderTable();
+  });
+
+  /* ---------------------------------------------------------
+     pill 렌더
+     --------------------------------------------------------- */
+  function setPill(el, tone, label) {
+    el.className = "pill tone-" + tone + (openMenu && el.classList.contains("open") ? " open" : "");
+    el.querySelector(".cap").textContent = label;
+  }
+
+  function render() {
+    setPill($("pillText"), "text", col(state.textCol).name);
+    setPill($("pillWeight"), state.weightCol ? "none" : "none", state.weightCol ? col(state.weightCol).name : "없음");
+    setPill($("pillDate"), state.dateOn ? "date" : "none", state.dateOn ? col(state.dateCol).name : "없음");
+    $("pillDate").setAttribute("aria-checked", String(state.dateOn));
+    setPill($("pillCtx"), state.ctxCols.length ? "ctx" : "empty", ctxLabel());
+
+    renderTextMenu();
+    renderWeightMenu();
+    renderCtxMenu();
+    renderTable();
+  }
+
+  /* ---------------------------------------------------------
+     기타 컨트롤
+     --------------------------------------------------------- */
+  $("btnClean").addEventListener("click", function () {
+    if (state.locked) return;
+    state.clean = !state.clean;
+    this.classList.toggle("on", state.clean);
+    this.setAttribute("aria-pressed", String(state.clean));
+  });
+  $("btnTranspose").addEventListener("click", function () { /* no-op (자리 배치용) */ });
+  $("btnCancel").addEventListener("click", function () { /* 이번 프로토타입 범위에서는 no-op */ });
+
+  $("btnDone").addEventListener("click", function () {
+    if (state.locked) return;
+    closeMenus();
+    state.locked = true;
+    $("modal").classList.add("locked");
+    $("doneVeil").classList.add("show");
+    document.querySelectorAll(".modal-body button").forEach(function (b) { b.disabled = true; });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,529 @@
+/* =============================================================
+   Affinity Bubble — Design System (통합본)
+   =============================================================
+   어피니티버블(affinitybubble.com)에서 추출한 디자인 시스템입니다.
+   프로토타입 HTML의 <style> 안이나 <head>에 링크해서 사용하세요.
+
+   구성
+     1. 폰트 로드 (Pretendard)
+     2. 디자인 토큰 (Primitive → Reference → Semantic → Component)
+     3. 베이스 스타일
+     4. 컴포넌트 클래스 (.ab-* )
+
+   사용 예
+     <button class="ab-btn-cta">무료로 시작하기</button>
+     <div class="ab-card"> ... </div>
+   ============================================================= */
+
+/* =========================================================
+   1. FONTS
+   ========================================================= */
+/* ---------------------------------------------------------
+   FONT FACE — Pretendard (한글 UI 표준)
+   --------------------------------------------------------- */
+@font-face {
+  font-family: "Pretendard";
+  src: url("https://cdn.jsdelivr.net/gh/Project-Noonnu/noonfonts_2107@1.1/Pretendard-Light.woff") format("woff");
+  font-weight: 300; font-display: swap;
+}
+@font-face {
+  font-family: "Pretendard";
+  src: url("https://cdn.jsdelivr.net/gh/Project-Noonnu/noonfonts_2107@1.1/Pretendard-Regular.woff") format("woff");
+  font-weight: 400; font-display: swap;
+}
+@font-face {
+  font-family: "Pretendard";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Medium.woff2") format("woff2");
+  font-weight: 500; font-display: swap;
+}
+@font-face {
+  font-family: "Pretendard";
+  src: url("https://cdn.jsdelivr.net/gh/Project-Noonnu/noonfonts_2107@1.1/Pretendard-SemiBold.woff") format("woff");
+  font-weight: 600; font-display: swap;
+}
+
+/* =========================================================
+   2. DESIGN TOKENS
+   ========================================================= */
+:root {
+  /* ---------------------------------------------------------
+     LAYER 1 — PRIMITIVE (원시 색상값. 직접 쓰지 말 것)
+     --------------------------------------------------------- */
+
+  /* Blue Gray — 배경·테두리 계열 (살짝 푸른 회색) */
+  --bluegray-100: rgb(241 244 248);
+  --bluegray-200: rgb(233 239 243);
+  --bluegray-300: rgb(207 218 226);
+  --bluegray-400: rgb(169 186 199);
+  --bluegray-500: rgb(145 168 186);
+
+  /* Gray — 텍스트·중립 계열 */
+  --gray-0:    rgb(255 255 255);
+  --gray-50:   rgb(249 249 249);
+  --gray-100:  rgb(247 247 247);
+  --gray-200:  rgb(244 244 244);
+  --gray-300:  rgb(216 216 216);
+  --gray-400:  rgb(197 197 197);
+  --gray-500:  rgb(151 151 151);
+  --gray-550:  rgb(136 136 136);
+  --gray-600:  rgb(121 121 121);
+  --gray-700:  rgb(95 95 95);
+  --gray-800:  rgb(73 73 73);
+  --gray-900:  rgb(71 71 71);
+  --gray-1000: rgb(0 0 0);
+
+  /* Green — 브랜드 포인트 (민트/틸) */
+  --green-200: rgb(236 255 251);
+  --green-300: rgb(224 247 244);
+  --green-400: rgb(13 148 136);
+  --green-500: rgb(0 201 184);   /* ★ 브랜드 메인 컬러 */
+  --green-600: rgb(0 188 172);
+
+  /* Status */
+  --red-500:    rgb(234 67 53);
+  --orange-500: rgb(245 166 35);
+
+  /* Blue / Purple — 데이터 카테고리용 */
+  --blue-100:   rgb(245 251 255);
+  --blue-200:   rgb(232 244 252);
+  --blue-600:   rgb(3 105 161);
+  --purple-100: rgb(251 245 255);
+  --purple-200: rgb(243 232 255);
+  --purple-600: rgb(124 58 237);
+
+  /* ---------------------------------------------------------
+     LAYER 2 — REFERENCE (의미 부여)
+     --------------------------------------------------------- */
+  --Reference-Color-Background-background-body:      var(--bluegray-100);
+  --Reference-Color-Background-background-default:   var(--bluegray-200);
+  --Reference-Color-Background-background-disabled:  var(--gray-300);
+  --Reference-Color-Background-background-icon:      var(--bluegray-400);
+  --Reference-Color-Background-background-input:     var(--gray-0);
+  --Reference-Color-Background-background-surface:   var(--gray-0);
+
+  --Reference-Color-Border-border-default: var(--bluegray-300);
+  --Reference-Color-Border-border-focus:   var(--bluegray-500);
+
+  --Reference-Color-Icon-icon-default:      var(--gray-600);
+  --Reference-Color-Icon-icon-onbackground: var(--gray-0);
+  --Reference-Color-Icon-icon-onprimary:    var(--gray-0);
+
+  --Reference-Color-Primary-primary:                 var(--green-500);
+  --Reference-Color-Primary-primary-hover:           var(--green-600);
+  --Reference-Color-Primary-primary-container-hover: var(--green-200);
+
+  --Reference-Color-Text-text-default:      var(--gray-600);
+  --Reference-Color-Text-text-emphasized:   var(--gray-1000);
+  --Reference-Color-Text-text-onbackground: var(--gray-900);
+  --Reference-Color-Text-text-onprimary:    var(--gray-0);
+  --Reference-Color-Text-text-placeholder:  var(--gray-400);
+  --Reference-Color-Text-text-secondary:    var(--gray-500);
+  --Reference-Color-Text-text-tertiary:     var(--gray-400);
+
+  --Reference-Color-Status-success: var(--green-500);
+  --Reference-Color-Status-warning: var(--orange-500);
+  --Reference-Color-Status-alert:   var(--red-500);
+
+  /* ---------------------------------------------------------
+     LAYER 3 — SEMANTIC (전역 용도. 프로토타입에서 주로 이걸 사용)
+     --------------------------------------------------------- */
+  --Color-Background-Page:     var(--Reference-Color-Background-background-body);
+  --Color-Background-Surface:  var(--Reference-Color-Background-background-surface);
+  --Color-Background-Disabled: var(--Reference-Color-Background-background-disabled);
+
+  --Color-Text-Default:     var(--Reference-Color-Text-text-default);
+  --Color-Text-Primary:     var(--Reference-Color-Text-text-emphasized);
+  --Color-Text-Secondary:   var(--Reference-Color-Text-text-secondary);
+  --Color-Text-Tertiary:    var(--Reference-Color-Text-text-tertiary);
+  --Color-Text-Placeholder: var(--Reference-Color-Text-text-placeholder);
+  --Color-Text-OnPrimary:   var(--Reference-Color-Text-text-onprimary);
+  --Color-Text-Alert:       var(--Reference-Color-Status-alert);
+
+  --Color-Border-Default: var(--Reference-Color-Border-border-default);
+  --Color-Border-Focus:   var(--Reference-Color-Border-border-focus);
+
+  --Color-Primary-Default:   var(--Reference-Color-Primary-primary);
+  --Color-Primary-Hover:     var(--Reference-Color-Primary-primary-hover);
+  --Color-Primary-Container: var(--Reference-Color-Primary-primary-container-hover);
+
+  --Color-Status-Success: var(--Reference-Color-Status-success);
+  --Color-Status-Warning: var(--Reference-Color-Status-warning);
+  --Color-Status-Alert:   var(--Reference-Color-Status-alert);
+
+  /* ---------------------------------------------------------
+     LAYER 4 — COMPONENT (컴포넌트별 토큰)
+     --------------------------------------------------------- */
+
+  /* CTA 버튼 (메인 액션 — 민트 배경, 알약형) */
+  --Color-Button-CTA-Background-Default:  var(--green-500);
+  --Color-Button-CTA-Background-Hover:    var(--green-600);
+  --Color-Button-CTA-Background-Disabled: var(--gray-300);
+  --Color-Button-CTA-Text:                var(--gray-0);
+  --Color-Button-CTA-Icon:                var(--gray-0);
+
+  /* Solid 버튼 (보조 — 흰 배경 + 민트 글씨/테두리) */
+  --Color-Button-Solid-Background-Default: var(--gray-0);
+  --Color-Button-Solid-Background-Hover:   var(--bluegray-100);
+  --Color-Button-Solid-Text:               var(--green-500);
+  --Color-Button-Solid-Icon:               var(--green-500);
+
+  /* Ghost 버튼 (텍스트만) */
+  --Color-Button-Ghost-Background-Hover: var(--gray-0);
+  --Color-Button-Ghost-Text:             var(--gray-600);
+  --Color-Button-Ghost-Icon:             var(--gray-600);
+
+  /* Option 버튼 (선택형 — 선택 시 민트 테두리) */
+  --Color-Button-Option-Background-Default:  var(--gray-0);
+  --Color-Button-Option-Background-Hover:    var(--green-200);
+  --Color-Button-Option-Background-Selected: var(--green-200);
+  --Color-Button-Option-Border-Default:      var(--bluegray-300);
+  --Color-Button-Option-Border-Selected:     var(--green-500);
+  --Color-Button-Option-Text-Default:        var(--gray-600);
+  --Color-Button-Option-Text-Selected:       var(--green-500);
+
+  /* Radio */
+  --Color-Button-Radio-Background:         var(--gray-0);
+  --Color-Button-Radio-Border-Default:     var(--bluegray-300);
+  --Color-Button-Radio-Border-Selected:    var(--green-500);
+  --Color-Button-Radio-Control-Selected:   var(--green-500);
+  --Color-Button-Radio-Text:               var(--gray-600);
+
+  /* Input */
+  --Color-Input-Background-Default: var(--gray-0);
+  --Color-Input-Border-Default:     var(--bluegray-300);
+  --Color-Input-Border-Focus:       var(--bluegray-500);
+  --Color-Input-Text-Default:       var(--gray-900);
+  --Color-Input-Text-Placeholder:   var(--gray-400);
+
+  /* Navigation */
+  --Color-Nav-Border:        var(--bluegray-300);
+  --Color-Nav-Text-Default:  var(--gray-600);
+  --Color-Nav-Text-Selected: var(--gray-1000);
+
+  /* Table */
+  --Color-Table-Background-Body:   var(--gray-0);
+  --Color-Table-Background-Header: var(--bluegray-200);
+  --Color-Table-Border:            var(--bluegray-300);
+  --Color-Table-Text-Body:         var(--gray-600);
+  --Color-Table-Text-Header:       var(--gray-900);
+
+  /* Report / Card */
+  --Color-Report-Background-Default: var(--gray-0);
+  --Color-Report-Background-Caption: var(--gray-50);
+  --Color-Report-Border:             var(--bluegray-300);
+  --Color-Report-Text-Headline:      var(--gray-1000);
+  --Color-Report-Text-Body:          var(--gray-900);
+  --Color-Report-Text-Caption:       var(--gray-600);
+
+  /* Banner */
+  --Color-Display-Banner-Background:    var(--bluegray-200);
+  --Color-Display-Banner-Text-Headline: var(--gray-900);
+  --Color-Display-Banner-Text-Body:     var(--gray-500);
+
+  /* Data 카테고리 태그 (텍스트=초록 / 크기=파랑 / 날짜=보라) */
+  --Color-Data-Text-Default:    rgb(13 118 128);
+  --Color-Data-Text-Strong:     var(--green-400);
+  --Color-Data-Text-Background: var(--green-300);
+  --Color-Data-Size-Default:    var(--blue-600);
+  --Color-Data-Size-Background: var(--blue-100);
+  --Color-Data-Date-Default:    var(--purple-600);
+  --Color-Data-Date-Background: var(--purple-100);
+
+  /* ---------------------------------------------------------
+     RADIUS
+     --------------------------------------------------------- */
+  --Radius-Small:   4px;
+  --Radius-Default: 8px;
+  --Radius-Medium:  12px;
+  --Radius-Large:   16px;
+  --Radius-CTA:     24px;    /* 알약형 버튼 */
+  --Radius-Full:    9999px;
+
+  /* ---------------------------------------------------------
+     SHADOW (원본에서 추출한 그림자 스케일)
+     --------------------------------------------------------- */
+  --Shadow-Card:    0 2px 8px rgba(0, 0, 0, 0.06);   /* 기본 카드 */
+  --Shadow-Menu:    0 1px 4px rgba(0, 0, 0, 0.08);   /* 메뉴/드롭다운 */
+  --Shadow-Pill:    0 0 20px rgba(0, 0, 0, 0.05);    /* 둥근 헤더 버튼 */
+  --Shadow-Popup:   0 25px 80px rgba(0, 0, 0, 0.25); /* 대형 모달 */
+
+  /* ---------------------------------------------------------
+     TYPOGRAPHY
+     --------------------------------------------------------- */
+  --Font-Family-Base: "Pretendard", -apple-system, sans-serif;
+  --Font-Family-Viz:  "KoddiUD OnGothic", sans-serif; /* 데이터 시각화 라벨 */
+
+  /* 원본에서 관찰된 크기 스케일 */
+  --Font-Size-Caption: 11px;
+  --Font-Size-Small:   13px;
+  --Font-Size-Body:    14px;
+  --Font-Size-Base:    15px;
+  --Font-Size-Md:      16px;
+  --Font-Size-Lg:      18px;
+  --Font-Size-Title:   22px;
+  --Font-Size-H2:      24px;
+  --Font-Size-Hero:    40px;
+
+  /* 사용 weight: 300 / 400 / 500 / 600 / 700 */
+  --Font-Weight-Light:    300;
+  --Font-Weight-Regular:  400;
+  --Font-Weight-Medium:   500;
+  --Font-Weight-SemiBold: 600;
+  --Font-Weight-Bold:     700;
+}
+
+/* =========================================================
+   3. BASE + 4. COMPONENTS
+   ========================================================= */
+/* ---------------------------------------------------------
+   BASE
+   --------------------------------------------------------- */
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--Color-Background-Page);
+  color: var(--Color-Text-Default);
+  font-family: var(--Font-Family-Base);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* =============================================================
+   BUTTONS
+   ============================================================= */
+
+/* CTA — 메인 액션 (민트 배경, 알약형) */
+.ab-btn-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 32px;
+  color: var(--Color-Button-CTA-Text);
+  background: var(--Color-Button-CTA-Background-Default);
+  border: 1px solid var(--Color-Button-CTA-Background-Default);
+  border-radius: var(--Radius-CTA);
+  font-size: var(--Font-Size-Base);
+  font-weight: var(--Font-Weight-SemiBold);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.ab-btn-cta:hover { background: var(--Color-Button-CTA-Background-Hover); }
+.ab-btn-cta:disabled {
+  background: var(--Color-Button-CTA-Background-Disabled);
+  border-color: var(--Color-Button-CTA-Background-Disabled);
+  color: var(--gray-600);
+  cursor: default;
+}
+
+/* Solid — 보조 (흰 배경 + 민트 글씨/테두리) */
+.ab-btn-solid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  color: var(--Color-Button-Solid-Text);
+  background: var(--Color-Button-Solid-Background-Default);
+  border: 1px solid var(--Color-Border-Default);
+  border-radius: var(--Radius-CTA);
+  font-size: var(--Font-Size-Body);
+  font-weight: var(--Font-Weight-Medium);
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+.ab-btn-solid:hover { background: var(--Color-Button-Option-Background-Hover); }
+
+/* Ghost — 텍스트만 */
+.ab-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  color: var(--Color-Button-Ghost-Text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--Radius-Default);
+  font-size: var(--Font-Size-Body);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.ab-btn-ghost:hover { background: var(--gray-100); }
+
+/* Outline pill — 데이터 불러오기류 (얇은 테두리 알약) */
+.ab-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  color: var(--gray-700);
+  background: transparent;
+  border: 1px solid var(--Color-Border-Default);
+  border-radius: var(--Radius-Full);
+  font-size: var(--Font-Size-Lg);
+  font-weight: var(--Font-Weight-Medium);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.ab-btn-outline:hover { background: var(--gray-100); border-color: var(--gray-400); }
+
+/* Option — 선택형 (선택 시 민트 테두리 + 연민트 배경) */
+.ab-btn-option {
+  padding: 12px 20px;
+  color: var(--Color-Button-Option-Text-Default);
+  background: var(--Color-Button-Option-Background-Default);
+  border: 1px solid var(--Color-Button-Option-Border-Default);
+  border-radius: var(--Radius-Default);
+  font-size: var(--Font-Size-Body);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.ab-btn-option:hover { background: var(--Color-Button-Option-Background-Hover); color: var(--Color-Button-Option-Text-Selected); }
+.ab-btn-option.selected {
+  background: var(--Color-Button-Option-Background-Selected);
+  border-color: var(--Color-Button-Option-Border-Selected);
+  color: var(--Color-Button-Option-Text-Selected);
+}
+
+/* =============================================================
+   CARD / SURFACE
+   ============================================================= */
+
+/* 기본 카드 (흰 배경, 옅은 그림자) */
+.ab-card {
+  padding: 20px;
+  background: var(--Color-Background-Surface);
+  border-radius: var(--Radius-Large);
+  box-shadow: var(--Shadow-Card);
+}
+
+/* 패널 (테두리형, 큰 radius) */
+.ab-panel {
+  padding: 32px;
+  background: var(--Color-Background-Surface);
+  border: 1px solid var(--bluegray-200);
+  border-radius: var(--Radius-CTA);
+}
+
+/* 리포트 카드 */
+.ab-report {
+  padding: 30px;
+  background: var(--Color-Report-Background-Default);
+  border: 1px solid var(--Color-Report-Border);
+  border-radius: var(--Radius-Large);
+  color: var(--Color-Report-Text-Body);
+}
+
+/* =============================================================
+   INPUT
+   ============================================================= */
+.ab-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  color: var(--Color-Input-Text-Default);
+  background: var(--Color-Input-Background-Default);
+  border: 1px solid var(--Color-Input-Border-Default);
+  border-radius: var(--Radius-Default);
+  font-family: inherit;
+  font-size: var(--Font-Size-Md);
+}
+.ab-input::placeholder { color: var(--Color-Input-Text-Placeholder); }
+.ab-input:focus {
+  outline: none;
+  border-color: var(--Color-Input-Border-Focus);
+  box-shadow: 0 0 0 1px var(--Color-Input-Border-Focus);
+}
+
+/* 큰 텍스트 입력 영역 (데이터 붙여넣기용) */
+.ab-textarea-area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 200px;
+  padding: 20px;
+  background: var(--Color-Input-Background-Default);
+  border-radius: var(--Radius-Large);
+  box-shadow: var(--Shadow-Card);
+}
+.ab-textarea-area:focus-within { box-shadow: 0 0 0 1px var(--Color-Primary-Default); }
+.ab-textarea-area textarea {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--Font-Size-Md);
+  line-height: 1.6;
+  resize: none;
+}
+.ab-textarea-area textarea:focus { outline: none; }
+
+/* =============================================================
+   TAG (데이터 카테고리)
+   ============================================================= */
+.ab-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--Radius-Full);
+  font-size: var(--Font-Size-Small);
+  font-weight: var(--Font-Weight-Medium);
+  color: var(--Color-Data-Text-Default);
+  background: var(--Color-Data-Text-Background);
+}
+.ab-tag.size { color: var(--Color-Data-Size-Default); background: var(--Color-Data-Size-Background); }
+.ab-tag.date { color: var(--Color-Data-Date-Default); background: var(--Color-Data-Date-Background); }
+
+/* =============================================================
+   TABLE
+   ============================================================= */
+.ab-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--Font-Size-Small);
+}
+.ab-table th {
+  padding: 14px 16px;
+  text-align: left;
+  color: var(--Color-Table-Text-Header);
+  background: var(--Color-Table-Background-Header);
+  border-bottom: 1px solid var(--Color-Table-Border);
+  font-weight: var(--Font-Weight-Medium);
+}
+.ab-table td {
+  padding: 12px 16px;
+  color: var(--Color-Table-Text-Body);
+  border-bottom: 1px solid var(--gray-200);
+}
+.ab-table tr:hover td { background: var(--gray-50); }
+
+/* =============================================================
+   BANNER
+   ============================================================= */
+.ab-banner {
+  padding: 20px 24px;
+  background: var(--Color-Display-Banner-Background);
+  border-radius: var(--Radius-Large);
+}
+.ab-banner h3 { margin: 0 0 8px; color: var(--Color-Display-Banner-Text-Headline); font-size: var(--Font-Size-Lg); }
+.ab-banner p  { margin: 0; color: var(--Color-Display-Banner-Text-Body); font-size: var(--Font-Size-Body); }
+
+/* =============================================================
+   TOP NAV (고정 헤더)
+   ============================================================= */
+.ab-topnav {
+  position: fixed;
+  top: 0; left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  height: 50px;
+  padding: 10px;
+  background: rgba(218, 228, 235, 0.8);
+  border-bottom: 1px solid rgba(207, 218, 226, 0.88);
+  backdrop-filter: blur(3px);
+  z-index: 1000;
+}
